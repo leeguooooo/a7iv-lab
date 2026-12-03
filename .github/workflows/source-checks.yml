@@ -12,9 +12,17 @@ jobs:
     runs-on: ${{ vars.USE_HOSTED_RUNNERS == 'true' && 'ubuntu-latest' || fromJSON('["self-hosted","build"]') }}
     steps:
       - uses: actions/checkout@v4
+      # setup-python has no 3.11 build it can register on the self-hosted Mac (macOS 26): use a venv there.
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'
         with:
           python-version: '3.11'
+      - name: Python venv (self-hosted)
+        if: runner.environment != 'github-hosted'
+        run: |
+          py=$(command -v python3.11 || command -v python3)
+          "$py" -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Install offline ELF parser
